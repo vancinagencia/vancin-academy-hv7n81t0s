@@ -1,41 +1,77 @@
-import { useState, useEffect } from 'react'
-import { Link } from 'react-router-dom'
+import { useState, useEffect, useMemo } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import {
+  ArrowRight,
+  BookOpen,
+  CheckCircle2,
+  Clock,
   Compass,
   GraduationCap,
-  Sparkles,
-  ArrowRight,
-  CheckCircle2,
   PlayCircle,
-  Users,
-  ShieldCheck,
+  Sparkles,
+  Target,
   TrendingUp,
-  Search,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { Badge } from '@/components/ui/badge'
+import { Progress } from '@/components/ui/progress'
 import { CourseCard } from '@/components/CourseCard'
-import { TrackCard } from '@/components/TrackCard'
 import { academyService } from '@/services/academy'
 import { useAuth } from '@/contexts/AuthContext'
-import type { Course, Track, TrackStep, LessonProgress, Lesson } from '@/types/academy'
+import { getYouTubeEmbedUrl } from '@/lib/youtube'
+import type { Course, Lesson, LessonProgress, Track } from '@/types/academy'
+
+const heroSlides = [
+  {
+    title: 'Acelere os resultados da sua empresa',
+    description:
+      'Conteúdos práticos, especialistas de mercado e trilhas completas para evoluir a gestão, o crescimento e as vendas.',
+    cta: 'Continuar aprendendo',
+    to: '/cursos',
+  },
+  {
+    title: 'Trilhas guiadas, do básico ao avançado',
+    description:
+      'Siga uma sequência de cursos organizada por objetivo e avance etapa por etapa, no seu ritmo.',
+    cta: 'Explorar trilhas',
+    to: '/trilhas',
+  },
+  {
+    title: 'Capacitação interna da equipe Vancin',
+    description:
+      'Manuais, diretrizes e a trilha de entrada obrigatória para colaboradores, em um ambiente exclusivo.',
+    cta: 'Abrir ambiente interno',
+    to: '/funcionario',
+    funcionariosOnly: true,
+  },
+]
+
+function formatHours(minutes: number) {
+  if (minutes < 60) return `${minutes}min`
+  const h = Math.floor(minutes / 60)
+  const m = minutes % 60
+  return m > 0 ? `${h}h ${m}min` : `${h}h`
+}
 
 export default function IndexPage() {
-  const { user, isFuncionario } = useAuth()
+  const { user, isFuncionario, isAdmin } = useAuth()
+  const navigate = useNavigate()
+
   const [courses, setCourses] = useState<Course[]>([])
   const [tracks, setTracks] = useState<Track[]>([])
-  const [trackSteps, setTrackSteps] = useState<Record<string, TrackStep[]>>({})
   const [allLessons, setAllLessons] = useState<Lesson[]>([])
   const [progress, setProgress] = useState<LessonProgress[]>([])
-  const [search, setSearch] = useState('')
+  const [trackCourseCounts, setTrackCourseCounts] = useState<Record<string, number>>({})
+  const [trackMinutes, setTrackMinutes] = useState<Record<string, number>>({})
   const [loading, setLoading] = useState(true)
+  const [slide, setSlide] = useState(0)
 
   useEffect(() => {
-    document.title = 'Vancin Academy | Educação e Onboarding de Clientes'
+    document.title = 'Vancin Academy | Capacitação Empresarial'
   }, [])
 
   useEffect(() => {
-    async function loadData() {
+    async function load() {
       try {
         setLoading(true)
         const [cList, tList] = await Promise.all([
@@ -43,318 +79,669 @@ export default function IndexPage() {
           academyService.getTracks(),
         ])
 
-        // Filtrar cursos: se não for funcionário, não mostra os cursos exclusivos de funcionários no feed geral
         const visibleCourses = cList.filter((c) => {
-          if (c.audience === 'funcionarios') {
-            return isFuncionario
-          }
+          if (c.audience === 'funcionarios') return isFuncionario
           return true
         })
         setCourses(visibleCourses)
+        setTracks(tList)
 
-        // Trilhas visíveis: aluno não vê a trilha interna da Vancin
-        const visibleTracks = tList.filter((t) => {
-          if (t.slug === 'trilha-interna-vancin') {
-            return isFuncionario
-          }
-          return true
+        const [nested, trackStepsNested] = await Promise.all([
+          Promise.all(visibleCourses.map((c) => academyService.getLessonsByCourse(c.id))),
+          Promise.all(tList.map((t) => academyService.getTrackSteps(t.id))),
+        ])
+        const lessons = nested.flat()
+        setAllLessons(lessons)
+
+        // nº de cursos e duração estimada por trilha (a partir das etapas)
+        const counts: Record<string, number> = {}
+        const minutes: Record<string, number> = {}
+        tList.forEach((t, i) => {
+          const steps = trackStepsNested[i] || []
+          const courseIds = [...new Set(steps.map((s) => s.course))]
+          counts[t.id] = courseIds.length
+          minutes[t.id] = courseIds.reduce((acc, cid) => {
+            return (
+              acc +
+              lessons
+                .filter((l) => l.course === cid)
+                .reduce((sum, l) => sum + (l.duration_minutes || 0), 0)
+            )
+          }, 0)
         })
-        setTracks(visibleTracks)
-
-        // Carregar steps de cada trilha
-        const stepsMap: Record<string, TrackStep[]> = {}
-        await Promise.all(
-          visibleTracks.map(async (t) => {
-            const steps = await academyService.getTrackSteps(t.id)
-            stepsMap[t.id] = steps
-          }),
-        )
-        setTrackSteps(stepsMap)
-
-        // Carregar aulas e progresso do usuário logado
-        if (visibleCourses.length > 0) {
-          const lessonsNested = await Promise.all(
-            visibleCourses.map((c) => academyService.getLessonsByCourse(c.id)),
-          )
-          setAllLessons(lessonsNested.flat())
-        }
+        setTrackCourseCounts(counts)
+        setTrackMinutes(minutes)
 
         if (user) {
-          const userProg = await academyService.getUserProgress(user.id)
-          setProgress(userProg)
+          setProgress(await academyService.getUserProgress(user.id))
+        } else {
+          setProgress([])
         }
       } catch (err) {
-        console.error('Erro ao carregar dados da Academy:', err)
+        console.error('Erro ao carregar dados da home:', err)
       } finally {
         setLoading(false)
       }
     }
-
-    loadData()
+    load()
   }, [user, isFuncionario])
 
-  // Cursos filtrados pela busca
-  const filteredCourses = courses.filter((c) => {
-    if (!search.trim()) return true
-    const q = search.toLowerCase()
-    return (
-      c.title.toLowerCase().includes(q) ||
-      c.category.toLowerCase().includes(q) ||
-      c.instructor.toLowerCase().includes(q) ||
-      (c.description && c.description.toLowerCase().includes(q))
-    )
-  })
+  // Carrossel do hero (pausa quando o usuário prefere menos movimento)
+  useEffect(() => {
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)')
+    if (media.matches) return
+    const timer = setInterval(() => setSlide((s) => (s + 1) % heroSlides.length), 7000)
+    return () => clearInterval(timer)
+  }, [])
 
-  // Cursos em destaque / onboarding
-  const onboardingCourses = courses.filter((c) => c.is_onboarding)
-  const guestCourses = courses.filter((c) => !c.is_onboarding && c.audience !== 'funcionarios')
+  const slides = useMemo(
+    () => heroSlides.filter((s) => !s.funcionariosOnly || isFuncionario),
+    [isFuncionario],
+  )
+  const safeSlide = Math.min(slide, slides.length - 1)
 
-  // Progresso do usuário em porcentagem por curso
-  const getCourseProgress = (courseId: string) => {
-    const courseLessons = allLessons.filter((l) => l.course === courseId)
-    if (courseLessons.length === 0) return 0
-    const completed = courseLessons.filter((l) =>
+  const completedProgress = progress.filter((p) => p.completed)
+  const totalCompleted = completedProgress.length
+  const totalLessons = allLessons.length
+  const overallPercent = totalLessons > 0 ? Math.round((totalCompleted / totalLessons) * 100) : 0
+
+  // Horas assistidas: duração das aulas concluídas
+  const watchedMinutes = completedProgress.reduce((acc, p) => {
+    const lesson = allLessons.find((l) => l.id === p.lesson)
+    return acc + (lesson?.duration_minutes || 0)
+  }, 0)
+  const totalMinutes = allLessons.reduce((acc, l) => acc + (l.duration_minutes || 0), 0)
+
+  // Continuar de onde parou: aula em andamento mais recente
+  // (progresso existe, não concluído) ou primeira aula não concluída
+  // de um curso iniciado.
+  const continueLesson = useMemo(() => {
+    const completedIds = new Set(completedProgress.map((p) => p.lesson))
+    const inProgress = progress
+      .filter((p) => !p.completed)
+      .sort(
+        (a, b) =>
+          new Date(b.updated || b.created || 0).getTime() -
+          new Date(a.updated || a.created || 0).getTime(),
+      )
+    // ID da aula candidata: último progresso em aberto ou a próxima aula
+    // pendente de um curso já iniciado.
+    const candidateId =
+      inProgress.find((p) => allLessons.some((l) => l.id === p.lesson))?.lesson ??
+      (() => {
+        const startedCourse = courses.find((c) => {
+          const ls = allLessons.filter((l) => l.course === c.id)
+          return ls.some((l) => completedIds.has(l.id))
+        })
+        if (!startedCourse) return undefined
+        return allLessons.find((l) => l.course === startedCourse.id && !completedIds.has(l.id))?.id
+      })()
+    if (!candidateId) return null
+    const lesson = allLessons.find((l) => l.id === candidateId)
+    if (!lesson) return null
+    const course = courses.find((c) => c.id === lesson.course)
+    return { lesson, course }
+  }, [progress, allLessons, courses, completedProgress])
+
+  const continueLessonCourseLessons = continueLesson
+    ? allLessons.filter((l) => l.course === continueLesson.lesson.course)
+    : []
+  const continuePercent =
+    continueLesson && continueLessonCourseLessons.length > 0
+      ? Math.round(
+          (continueLessonCourseLessons.filter((l) =>
+            progress.some((p) => p.lesson === l.id && p.completed),
+          ).length /
+            continueLessonCourseLessons.length) *
+            100,
+        )
+      : 0
+
+  // Cursos em andamento (mantidos da home anterior)
+  const inProgressCourses = courses.filter((c) => {
+    const cLessons = allLessons.filter((l) => l.course === c.id)
+    if (cLessons.length === 0) return false
+    const done = cLessons.filter((l) =>
       progress.some((p) => p.lesson === l.id && p.completed),
     ).length
-    return (completed / courseLessons.length) * 100
-  }
+    return done > 0 && done < cLessons.length
+  })
 
-  const isCourseCompleted = (courseId: string) => {
-    const courseLessons = allLessons.filter((l) => l.course === courseId)
-    if (courseLessons.length === 0) return false
-    return courseLessons.every((l) => progress.some((p) => p.lesson === l.id && p.completed))
-  }
+  const firstPendingByCourse = useMemo(() => {
+    const map: Record<string, Lesson | undefined> = {}
+    for (const c of inProgressCourses) {
+      const cLessons = allLessons.filter((l) => l.course === c.id)
+      map[c.id] = cLessons.find((l) => !progress.some((p) => p.lesson === l.id && p.completed))
+    }
+    return map
+  }, [inProgressCourses, allLessons, progress])
+
+  const greeting = user
+    ? `Olá, ${user.name.split(' ')[0]}`
+    : 'Olá, aluno 👋 Bem-vindo à Vancin Academy'
 
   return (
-    <div className="space-y-12 pb-16">
-      {/* HERO SECTION */}
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-neutral-900 to-primary/90 text-white p-6 sm:p-10 md:p-14 shadow-2xl">
-        <div className="relative z-10 max-w-3xl space-y-5">
-          <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-xs font-semibold backdrop-blur-md border border-white/15">
-            <Sparkles className="h-4 w-4 text-amber-400" />
-            <span>Ecossistema Vancin • Plataforma de Educação e Onboarding</span>
-          </div>
-
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight leading-tight">
-            Capacitação contínua para acelerar a gestão e os resultados da sua empresa.
-          </h1>
-
-          <p className="text-base sm:text-lg text-slate-200 leading-relaxed font-normal">
-            Domine o fluxo de trabalho com a Vancin, aprenda técnicas práticas de marketing, stories
-            e feed, e evolua com mentorias exclusivas de empreendedores convidados.
-          </p>
-
-          <div className="flex flex-wrap items-center gap-3 pt-2">
-            <Button
-              asChild
-              size="lg"
-              className="bg-white text-slate-950 hover:bg-slate-100 font-bold shadow-lg"
-            >
-              <Link to="/trilhas">
-                <Compass className="mr-2 h-5 w-5" /> Começar pela Trilha
-              </Link>
-            </Button>
-            <Button
-              asChild
-              variant="outline"
-              size="lg"
-              className="border-white/30 text-white hover:bg-white/10 font-semibold backdrop-blur-sm"
-            >
-              <Link to="/cursos">
-                <GraduationCap className="mr-2 h-5 w-5" /> Explorar Todos os Cursos
-              </Link>
-            </Button>
-            {isFuncionario && (
-              <Button
-                asChild
-                variant="secondary"
-                size="lg"
-                className="bg-purple-600 hover:bg-purple-700 text-white font-bold border-none shadow-md"
-              >
-                <Link to="/funcionario">
-                  <ShieldCheck className="mr-2 h-5 w-5" /> Ambiente do Funcionário
-                </Link>
-              </Button>
+    <div className="space-y-10 pb-16">
+      {/* SAUDAÇÃO + MÉTRICAS */}
+      <section className="grid gap-6 lg:grid-cols-[1.1fr_auto] lg:items-center">
+        <div className="space-y-3">
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">
+            {user ? (
+              <>
+                Olá, {user.name.split(' ')[0]} <span aria-hidden="true">👋</span>
+              </>
+            ) : (
+              'Bem-vindo à Vancin Academy'
             )}
-          </div>
+          </h1>
+          <p className="text-3xl sm:text-4xl font-black tracking-tight leading-tight text-foreground max-w-xl">
+            Sua jornada empresarial começa aqui.
+          </p>
+          <p className="text-sm text-muted-foreground max-w-lg leading-relaxed">
+            Conteúdos práticos, especialistas de mercado e trilhas completas para evoluir a gestão,
+            o crescimento e os resultados da sua empresa.
+          </p>
         </div>
 
-        {/* Efeito decorativo de fundo */}
-        <div className="absolute -right-20 -bottom-20 w-96 h-96 rounded-full bg-primary/20 blur-3xl pointer-events-none" />
-      </section>
-
-      {/* BARRA DE PESQUISA RÁPIDA */}
-      <section className="bg-card border rounded-2xl p-4 shadow-sm">
-        <div className="relative">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            type="search"
-            placeholder="Buscar aulas, cursos, instrutores ou temas (ex: Stories, DRE, Portal, Marketing)..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="pl-10 text-sm h-11 bg-muted/30"
-          />
-        </div>
-      </section>
-
-      {/* SEÇÃO 1: TRILHA DE ONBOARDING E TRILHAS EM DESTAQUE */}
-      {!search && (
-        <section className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b pb-4">
-            <div>
-              <div className="flex items-center gap-2 text-primary font-bold text-xs uppercase tracking-wider mb-1">
-                <Compass className="h-4 w-4" /> Jornadas Guiadas
-              </div>
-              <h2 className="text-2xl font-black tracking-tight text-foreground">
-                Trilhas de Aprendizagem
-              </h2>
-            </div>
-            <Link
-              to="/trilhas"
-              className="text-xs font-semibold text-primary hover:underline flex items-center gap-1"
+        {/* CARTÕES DE MÉTRICAS REAIS */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          {/* Aulas concluídas com anel de progresso */}
+          <div className="rounded-2xl border border-border bg-card p-4 shadow-sm flex items-center gap-3">
+            <div
+              className="relative h-14 w-14 shrink-0"
+              role="img"
+              aria-label={`${overallPercent}% da jornada concluída`}
             >
-              Ver todas as trilhas <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {tracks.map((track) => (
-              <TrackCard
-                key={track.id}
-                track={track}
-                steps={trackSteps[track.id] || []}
-                userProgress={progress}
-                allLessons={allLessons}
-              />
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* SEÇÃO 2: ONBOARDING DE CLIENTES (CURSOS ESSENCIAIS) */}
-      {!search && onboardingCourses.length > 0 && (
-        <section className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b pb-4">
-            <div>
-              <span className="text-amber-500 font-bold text-xs uppercase tracking-wider mb-1 block">
-                Primeiros Passos
+              <svg viewBox="0 0 36 36" className="h-14 w-14 -rotate-90">
+                <circle
+                  cx="18"
+                  cy="18"
+                  r="15.5"
+                  fill="none"
+                  stroke="hsl(var(--muted))"
+                  strokeWidth="3.5"
+                />
+                <circle
+                  cx="18"
+                  cy="18"
+                  r="15.5"
+                  fill="none"
+                  stroke="hsl(var(--primary))"
+                  strokeWidth="3.5"
+                  strokeLinecap="round"
+                  strokeDasharray={`${overallPercent * 0.974} 97.4`}
+                  className="motion-safe:transition-all motion-safe:duration-700"
+                />
+              </svg>
+              <span className="absolute inset-0 flex items-center justify-center text-[11px] font-black text-foreground">
+                {overallPercent}%
               </span>
-              <h2 className="text-2xl font-black tracking-tight text-foreground">
-                Trilha de Onboarding de Clientes Vancin
-              </h2>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Cursos indispensáveis para você e sua equipe alinharem processos, ferramentas e
-                aprovações.
+            </div>
+            <div>
+              <p className="text-xs font-semibold text-muted-foreground">Aulas concluídas</p>
+              <p className="text-xl font-black text-foreground leading-tight">
+                {totalCompleted}{' '}
+                <span className="text-xs font-semibold text-muted-foreground">
+                  de {totalLessons}
+                </span>
               </p>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {onboardingCourses.map((course) => (
-              <CourseCard
-                key={course.id}
-                course={course}
-                progressPercent={user ? getCourseProgress(course.id) : undefined}
-                isCompleted={user ? isCourseCompleted(course.id) : false}
-              />
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* SEÇÃO 3: CURSOS COM EMPREENDEDORES CONVIDADOS & GERAIS */}
-      <section className="space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b pb-4">
-          <div>
-            <span className="text-primary font-bold text-xs uppercase tracking-wider mb-1 block">
-              Conhecimento Prático
-            </span>
-            <h2 className="text-2xl font-black tracking-tight text-foreground">
-              {search ? `Resultados da busca ("${search}")` : 'Cursos & Especialistas Convidados'}
-            </h2>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              Aprenda sobre empreendedorismo, vendas, finanças, gestão e produção de conteúdo para
-              feed e stories.
+          {/* Horas assistidas */}
+          <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground mb-1">
+              <Clock className="h-3.5 w-3.5 text-gold-600 dark:text-gold-400" /> Horas assistidas
+            </div>
+            <p className="text-xl font-black text-foreground leading-tight">
+              {formatHours(watchedMinutes)}
+            </p>
+            <p className="text-[11px] text-muted-foreground">
+              de {formatHours(totalMinutes)} no catálogo
             </p>
           </div>
-          <Link
-            to="/cursos"
-            className="text-xs font-semibold text-primary hover:underline flex items-center gap-1"
-          >
-            Ver catálogo completo <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
+
+          {/* Cursos concluídos */}
+          <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground mb-1">
+              <CheckCircle2 className="h-3.5 w-3.5 text-gold-600 dark:text-gold-400" /> Cursos
+              concluídos
+            </div>
+            <p className="text-xl font-black text-foreground leading-tight">
+              {
+                courses.filter((c) => {
+                  const ls = allLessons.filter((l) => l.course === c.id)
+                  return (
+                    ls.length > 0 &&
+                    ls.every((l) => progress.some((p) => p.lesson === l.id && p.completed))
+                  )
+                }).length
+              }
+            </p>
+            <p className="text-[11px] text-muted-foreground">mantenha o ritmo 👏</p>
+            {user ? null : (
+              <Button
+                asChild
+                variant="link"
+                size="sm"
+                className="h-auto p-0 text-[11px] text-gold-600 dark:text-gold-400"
+              >
+                <Link to="/cursos">Explorar cursos</Link>
+              </Button>
+            )}
+          </div>
+          {!user && (
+            <p className="sm:col-span-3 text-[11px] text-muted-foreground text-right">
+              Métricas reais aparecem aqui quando você{' '}
+              <Link to="/" className="text-gold-600 font-semibold">
+                entrar na sua conta
+              </Link>
+              .
+            </p>
+          )}
+        </div>
+      </section>
+
+      {/* HERO ESCURO + PROGRESSO GERAL */}
+      <section className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
+        {/* Banner carrossel */}
+        <div className="relative overflow-hidden rounded-3xl bg-ink text-white shadow-lg min-h-[260px]">
+          {slides.map((s, i) => (
+            <div
+              key={s.title}
+              aria-hidden={i !== safeSlide}
+              className={`absolute inset-0 flex flex-col justify-center gap-3 p-7 sm:p-9 bg-gradient-to-br from-[#111114] via-[#0a0a0c] to-[#1d1a12] motion-safe:transition-opacity motion-safe:duration-700 ${
+                i === safeSlide ? 'opacity-100' : 'opacity-0 pointer-events-none'
+              }`}
+            >
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-gold-500/30 bg-gold-500/10 px-3 py-1 text-[11px] font-bold text-gold-300 w-fit">
+                <Sparkles className="h-3.5 w-3.5" /> Vancin Academy
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-black tracking-tight max-w-md leading-tight">
+                {s.title}
+              </h2>
+              <p className="text-sm text-white/70 max-w-md leading-relaxed">{s.description}</p>
+              <Button
+                asChild
+                size="lg"
+                className="w-fit rounded-full bg-gradient-to-r from-gold-400 to-gold-500 text-ink font-bold hover:from-gold-300 hover:to-gold-400 border-none mt-1"
+              >
+                <Link to={s.to}>
+                  {s.cta} <ArrowRight className="ml-1 h-4 w-4" />
+                </Link>
+              </Button>
+            </div>
+          ))}
+
+          {/* Setas e indicadores */}
+          <div className="absolute bottom-4 left-7 sm:left-9 z-10 flex items-center gap-3">
+            <div className="flex gap-1.5">
+              {slides.map((s, i) => (
+                <button
+                  key={s.title}
+                  type="button"
+                  onClick={() => setSlide(i)}
+                  aria-label={`Ir para banner ${i + 1}`}
+                  aria-current={i === safeSlide}
+                  className={`h-1.5 rounded-full motion-safe:transition-all ${
+                    i === safeSlide ? 'w-6 bg-gold-400' : 'w-1.5 bg-white/30 hover:bg-white/50'
+                  }`}
+                />
+              ))}
+            </div>
+          </div>
+          <div className="absolute bottom-3.5 right-7 sm:right-9 z-10 flex gap-1.5">
+            <button
+              type="button"
+              onClick={() => setSlide((safeSlide - 1 + slides.length) % slides.length)}
+              aria-label="Banner anterior"
+              className="flex h-7 w-7 items-center justify-center rounded-full border border-white/20 text-white/80 hover:bg-white/10"
+            >
+              <span aria-hidden="true">‹</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setSlide((safeSlide + 1) % slides.length)}
+              aria-label="Próximo banner"
+              className="flex h-7 w-7 items-center justify-center rounded-full border border-white/20 text-white/80 hover:bg-white/10"
+            >
+              <span aria-hidden="true">›</span>
+            </button>
+            <span className="sr-only" aria-live="polite">
+              Banner {safeSlide + 1} de {slides.length}
+            </span>
+          </div>
+        </div>
+
+        {/* PAINEL PROGRESSO GERAL */}
+        <div className="rounded-3xl border border-border bg-card p-6 shadow-sm flex flex-col gap-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-base font-extrabold tracking-tight text-foreground flex items-center gap-2">
+              <Target className="h-5 w-5 text-gold-600 dark:text-gold-400" /> Seu progresso geral
+            </h2>
+            <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+              {user ? 'Jornada atual' : 'Visitante'}
+            </span>
+          </div>
+          <div className="flex items-end gap-2">
+            <span className="text-4xl font-black text-foreground leading-none">
+              {overallPercent}%
+            </span>
+            <span className="text-xs text-muted-foreground pb-1">da jornada concluída</span>
+          </div>
+          <Progress value={overallPercent} className="h-2.5 rounded-full" />
+          <div className="mt-auto rounded-xl border border-gold-500/25 bg-gold-500/5 p-3.5 flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-gold-300 to-gold-600 text-ink">
+              <TrendingUp className="h-4 w-4" />
+            </div>
+            <div className="text-xs leading-snug">
+              <span className="block font-bold text-foreground">
+                {user
+                  ? `${totalCompleted} ${totalCompleted === 1 ? 'aula concluída' : 'aulas concluídas'} até agora`
+                  : 'Entre para começar sua jornada'}
+              </span>
+              <span className="text-muted-foreground">
+                {user
+                  ? `${inProgressCourses.length} ${inProgressCourses.length === 1 ? 'curso em andamento' : 'cursos em andamento'}`
+                  : 'Crie sua conta gratuita e assista à primeira aula'}
+              </span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* CONTINUE DE ONDE PAROU */}
+      <section className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-extrabold tracking-tight text-foreground flex items-center gap-2">
+            <PlayCircle className="h-5 w-5 text-gold-600 dark:text-gold-400" /> Continue de onde
+            parou
+          </h2>
+          {user && (
+            <Button
+              asChild
+              variant="ghost"
+              size="sm"
+              className="text-xs font-semibold text-gold-700 dark:text-gold-400"
+            >
+              <Link to="/aluno">
+                Ver todos os cursos <ArrowRight className="ml-1 h-3.5 w-3.5" />
+              </Link>
+            </Button>
+          )}
         </div>
 
         {loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="h-72 rounded-2xl bg-muted/60 animate-pulse border" />
-            ))}
-          </div>
-        ) : filteredCourses.length === 0 ? (
-          <div className="rounded-2xl border border-dashed p-10 text-center space-y-2">
-            <p className="text-sm font-semibold text-foreground">
-              Nenhum curso encontrado para "{search}".
+          <div className="h-32 rounded-2xl border bg-muted/50 animate-pulse" />
+        ) : !continueLesson ? (
+          <div className="rounded-2xl border border-dashed p-8 text-center space-y-2">
+            <BookOpen className="h-7 w-7 text-muted-foreground mx-auto" />
+            <p className="text-sm font-bold text-foreground">Nenhuma aula em andamento</p>
+            <p className="text-xs text-muted-foreground max-w-md mx-auto">
+              {user
+                ? 'Quando você começar um curso, a próxima aula aparece aqui para continuar de onde parou.'
+                : 'Entre na sua conta e comece um curso para continuar de onde parou depois.'}
             </p>
-            <p className="text-xs text-muted-foreground">
-              Tente buscar por termos mais genéricos como "marketing", "stories" ou "gestão".
-            </p>
-            <Button variant="outline" size="sm" onClick={() => setSearch('')}>
-              Limpar busca
+            <Button
+              asChild
+              size="sm"
+              className="bg-gradient-to-r from-gold-400 to-gold-500 text-ink font-bold border-none hover:from-gold-300 hover:to-gold-400"
+            >
+              <Link to="/cursos">Explorar cursos</Link>
             </Button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {(search ? filteredCourses : guestCourses).map((course) => (
-              <CourseCard
-                key={course.id}
-                course={course}
-                progressPercent={user ? getCourseProgress(course.id) : undefined}
-                isCompleted={user ? isCourseCompleted(course.id) : false}
-              />
+          <div className="rounded-2xl border border-border bg-card shadow-sm p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center gap-5">
+            {/* THUMBNAIL DO YOUTUBE */}
+            <div className="relative w-full sm:w-56 shrink-0 overflow-hidden rounded-xl aspect-video bg-ink">
+              {getYouTubeEmbedUrl(continueLesson.lesson.youtube_url) ? (
+                <img
+                  src={`https://i.ytimg.com/vi/${continueLesson.lesson.youtube_url.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([a-zA-Z0-9_-]{11})/)?.[1] || ''}/hqdefault.jpg`}
+                  alt={`Thumbnail da aula ${continueLesson.lesson.title}`}
+                  width={224}
+                  height={126}
+                  className="h-full w-full object-cover"
+                  loading="lazy"
+                />
+              ) : (
+                <div className="h-full w-full flex items-center justify-center">
+                  <PlayCircle className="h-8 w-8 text-gold-400" />
+                </div>
+              )}
+              <span className="absolute inset-0 flex items-center justify-center">
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-ink/80 text-gold-400">
+                  <PlayCircle className="h-5 w-5" />
+                </span>
+              </span>
+              {continueLesson.lesson.duration_minutes && (
+                <span className="absolute bottom-1.5 right-1.5 rounded-md bg-ink/85 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                  {continueLesson.lesson.duration_minutes} min
+                </span>
+              )}
+            </div>
+
+            <div className="flex-1 w-full space-y-2">
+              <p className="text-xs font-semibold text-muted-foreground">
+                {continueLesson.course ? continueLesson.course.title : 'Curso'}
+                {continueLesson.course?.instructor ? ` • ${continueLesson.course.instructor}` : ''}
+              </p>
+              <h3 className="text-lg font-extrabold tracking-tight text-foreground leading-snug">
+                {continueLesson.lesson.title}
+              </h3>
+              <div className="flex items-center gap-3">
+                <Progress value={continuePercent} className="h-2 flex-1 rounded-full" />
+                <span className="text-xs font-bold text-gold-700 dark:text-gold-400 shrink-0">
+                  {continuePercent}% concluído
+                </span>
+              </div>
+            </div>
+
+            <Button
+              asChild
+              className="w-full sm:w-auto shrink-0 rounded-full bg-gradient-to-r from-gold-400 to-gold-500 text-ink font-bold border-none hover:from-gold-300 hover:to-gold-400"
+            >
+              <Link to={`/aulas/${continueLesson.lesson.id}`}>
+                Continuar <ArrowRight className="ml-1 h-4 w-4" />
+              </Link>
+            </Button>
+          </div>
+        )}
+      </section>
+
+      {/* TRILHAS DE APRENDIZAGEM */}
+      <section className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-extrabold tracking-tight text-foreground flex items-center gap-2">
+            <Compass className="h-5 w-5 text-gold-600 dark:text-gold-400" /> Trilhas de aprendizagem
+          </h2>
+          <Button
+            asChild
+            variant="ghost"
+            size="sm"
+            className="text-xs font-semibold text-gold-700 dark:text-gold-400"
+          >
+            <Link to="/trilhas">
+              Ver todas as trilhas <ArrowRight className="ml-1 h-3.5 w-3.5" />
+            </Link>
+          </Button>
+        </div>
+
+        {loading ? (
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="h-28 rounded-2xl border bg-muted/50 animate-pulse" />
+            ))}
+          </div>
+        ) : tracks.length === 0 ? (
+          <div className="rounded-2xl border border-dashed p-8 text-center space-y-2">
+            <p className="text-sm font-bold text-foreground">Nenhuma trilha publicada ainda</p>
+            <p className="text-xs text-muted-foreground">
+              As trilhas guiadas aparecem aqui assim que forem criadas no painel.
+            </p>
+          </div>
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {tracks.slice(0, 6).map((t) => (
+              <Link
+                key={t.id}
+                to={`/trilhas/${t.slug}`}
+                className="group rounded-2xl border border-border bg-card shadow-sm p-3.5 flex gap-4 items-center hover:border-gold-400/60 hover:shadow-md motion-safe:transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-400"
+              >
+                <div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-gradient-to-br from-ink to-ink-soft flex items-center justify-center">
+                  {t.expand?.['track_steps(track)']?.some((s) => s.expand?.course?.cover_image) ? (
+                    <img
+                      src={
+                        t.expand?.['track_steps(track)']?.find((s) => s.expand?.course?.cover_image)
+                          ?.expand?.course?.cover_image
+                      }
+                      alt=""
+                      width={80}
+                      height={80}
+                      className="h-full w-full object-cover"
+                      loading="lazy"
+                    />
+                  ) : (
+                    <Compass className="h-7 w-7 text-gold-400" />
+                  )}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <h3 className="text-sm font-extrabold text-foreground truncate group-hover:text-gold-700 dark:group-hover:text-gold-400">
+                    {t.title}
+                  </h3>
+                  <p className="text-[11px] text-muted-foreground line-clamp-2 leading-snug mt-0.5">
+                    {t.description}
+                  </p>
+                  <p className="text-[11px] font-semibold text-muted-foreground mt-1.5 flex items-center gap-1">
+                    <BookOpen className="h-3 w-3" />
+                    {trackCourseCounts[t.id] ?? 0} cursos
+                    {trackMinutes[t.id] ? ` • ${formatHours(trackMinutes[t.id])}` : ''}
+                  </p>
+                </div>
+                <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground group-hover:text-gold-600 group-hover:translate-x-0.5 motion-safe:transition-transform" />
+              </Link>
             ))}
           </div>
         )}
       </section>
 
-      {/* SEÇÃO 4: DIFERENCIAIS DA PLATAFORMA */}
-      <section className="rounded-2xl bg-muted/40 border p-6 sm:p-8">
-        <h3 className="text-lg font-bold text-foreground mb-4">
-          Por que a Vancin Academy faz a diferença no seu negócio?
-        </h3>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 text-xs text-muted-foreground">
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-2 font-bold text-foreground text-sm">
-              <PlayCircle className="h-4 w-4 text-primary" />
-              Aulas Diretas ao Ponto
-            </div>
-            <p>
-              Vídeos objetivos, integrados via YouTube com alta velocidade e qualidade, sem
-              enrolação.
-            </p>
+      {/* CURSOS EM ANDAMENTO (JÁ EXISTIA, NOVO VISUAL) */}
+      {inProgressCourses.length > 0 && (
+        <section className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-extrabold tracking-tight text-foreground flex items-center gap-2">
+              <GraduationCap className="h-5 w-5 text-gold-600 dark:text-gold-400" /> Cursos em
+              andamento
+            </h2>
+            <Button
+              asChild
+              variant="ghost"
+              size="sm"
+              className="text-xs font-semibold text-gold-700 dark:text-gold-400"
+            >
+              <Link to="/cursos">
+                Ver todos os cursos <ArrowRight className="ml-1 h-3.5 w-3.5" />
+              </Link>
+            </Button>
           </div>
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-2 font-bold text-foreground text-sm">
-              <CheckCircle2 className="h-4 w-4 text-emerald-500" />
-              Progresso e Avaliações Reais
-            </div>
-            <p>
-              Marque o que já concluiu, veja sua evolução nas trilhas e tire dúvidas diretamente com
-              a equipe.
-            </p>
+          <div className="grid gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+            {inProgressCourses.map((c) => {
+              const cLessons = allLessons.filter((l) => l.course === c.id)
+              const done = cLessons.filter((l) =>
+                progress.some((p) => p.lesson === l.id && p.completed),
+              ).length
+              return (
+                <CourseCard
+                  key={c.id}
+                  course={c}
+                  progressPercent={cLessons.length ? (done / cLessons.length) * 100 : 0}
+                  isCompleted={false}
+                />
+              )
+            })}
           </div>
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-2 font-bold text-foreground text-sm">
-              <Users className="h-4 w-4 text-blue-500" />
-              Para Líderes e Equipes
-            </div>
-            <p>
-              Cadastre seus colaboradores para que todos aprendam as mesmas diretrizes e operem com
-              alta performance.
-            </p>
-          </div>
+        </section>
+      )}
+
+      {/* CATÁLOGO EM DESTAQUE */}
+      <section className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-extrabold tracking-tight text-foreground flex items-center gap-2">
+            <BookOpen className="h-5 w-5 text-gold-600 dark:text-gold-400" /> Cursos para você
+          </h2>
+          <Button
+            asChild
+            variant="ghost"
+            size="sm"
+            className="text-xs font-semibold text-gold-700 dark:text-gold-400"
+          >
+            <Link to="/cursos">
+              Explorar catálogo <ArrowRight className="ml-1 h-3.5 w-3.5" />
+            </Link>
+          </Button>
         </div>
+        {loading ? (
+          <div className="grid gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="h-72 rounded-2xl bg-muted/60 animate-pulse border" />
+            ))}
+          </div>
+        ) : courses.length === 0 ? (
+          <div className="rounded-2xl border border-dashed p-8 text-center space-y-2">
+            <p className="text-sm font-bold text-foreground">Nenhum curso publicado ainda</p>
+            <p className="text-xs text-muted-foreground">
+              Os cursos aparecem aqui assim que forem publicados no painel.
+            </p>
+          </div>
+        ) : (
+          <div className="grid gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+            {courses.slice(0, 6).map((c) => (
+              <CourseCard key={c.id} course={c} />
+            ))}
+            {!user && (
+              <div className="rounded-2xl border border-gold-500/30 bg-gradient-to-br from-ink to-ink-soft p-6 text-white flex flex-col justify-center gap-2">
+                <Badge className="w-fit bg-gold-500/15 text-gold-300 border border-gold-500/30">
+                  Comece agora
+                </Badge>
+                <p className="text-base font-extrabold leading-snug">
+                  Crie sua conta e desbloqueie todo o catálogo
+                </p>
+                <p className="text-xs text-white/70 leading-relaxed">
+                  Aulas gratuitas, trilhas guiadas e progresso salvo na sua conta.
+                </p>
+                <Button
+                  asChild
+                  size="sm"
+                  className="w-fit mt-1 rounded-full bg-gradient-to-r from-gold-400 to-gold-500 text-ink font-bold border-none hover:from-gold-300 hover:to-gold-400"
+                >
+                  <Link to="/cursos">Explorar cursos</Link>
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
       </section>
+
+      {/* FAIXA CTA FINAL PARA VISITANTES */}
+      {!user && (
+        <section className="rounded-3xl bg-ink text-white p-8 sm:p-10 text-center space-y-3 shadow-lg">
+          <h2 className="text-2xl font-black tracking-tight">
+            Pronto para evoluir os resultados da sua empresa?
+          </h2>
+          <p className="text-sm text-white/70 max-w-lg mx-auto">
+            Entre na Vancin Academy, acompanhe seu progresso e continue de onde parou em qualquer
+            dispositivo.
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+            <Button
+              size="lg"
+              onClick={() => navigate('/')}
+              className="rounded-full bg-gradient-to-r from-gold-400 to-gold-500 text-ink font-bold border-none hover:from-gold-300 hover:to-gold-400"
+            >
+              Entrar ou criar conta
+            </Button>
+          </div>
+        </section>
+      )}
     </div>
   )
 }

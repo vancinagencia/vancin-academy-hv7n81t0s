@@ -120,7 +120,7 @@ export default function StudentDashboardPage() {
       {/* CABEÇALHO DO PERFIL */}
       <div className="bg-card border rounded-3xl p-6 sm:p-8 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="flex items-center gap-4">
-          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary text-primary-foreground font-black text-2xl shadow-md">
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-gold-400 to-gold-600 text-ink font-black text-2xl shadow-md">
             {user.name.slice(0, 2).toUpperCase()}
           </div>
           <div>
@@ -162,7 +162,9 @@ export default function StudentDashboardPage() {
             </span>
           </div>
           <div className="bg-muted/40 p-3 rounded-xl border">
-            <span className="block text-xl font-extrabold text-primary">{overallPercent}%</span>
+            <span className="block text-xl font-extrabold text-gold-600 dark:text-gold-400">
+              {overallPercent}%
+            </span>
             <span className="text-[10px] text-muted-foreground font-semibold uppercase">
               Progresso Geral
             </span>

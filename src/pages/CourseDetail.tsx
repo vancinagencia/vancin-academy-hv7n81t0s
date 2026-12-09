@@ -116,7 +116,7 @@ export default function CourseDetailPage() {
           <div className="flex flex-wrap items-center gap-2">
             <Badge
               variant="outline"
-              className="font-semibold bg-primary/10 text-primary border-primary/20"
+              className="font-semibold bg-gold-500/10 text-gold-700 dark:text-gold-400 border-gold-500/30"
             >
               {course.category}
             </Badge>
@@ -173,13 +173,13 @@ export default function CourseDetailPage() {
             <div className="space-y-1.5">
               <div className="flex justify-between text-xs font-semibold">
                 <span className="text-muted-foreground">Seu Progresso:</span>
-                <span className="text-primary">
+                <span className="text-gold-700 dark:text-gold-400">
                   {completedLessons} / {totalLessons} aulas ({Math.round(progressPercent)}%)
                 </span>
               </div>
               <div className="h-2 w-full bg-muted rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-primary rounded-full transition-all duration-300"
+                  className="h-full bg-gradient-to-r from-gold-400 to-gold-600 rounded-full transition-all duration-300"
                   style={{ width: `${progressPercent}%` }}
                 />
               </div>

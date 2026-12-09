@@ -22,12 +22,13 @@ export default function CoursesPage() {
   const { user, isFuncionario } = useAuth()
   const [searchParams, setSearchParams] = useSearchParams()
   const initialCategory = searchParams.get('categoria') || ''
+  const queryParam = searchParams.get('q') || ''
 
   const [courses, setCourses] = useState<Course[]>([])
   const [allLessons, setAllLessons] = useState<Lesson[]>([])
   const [progress, setProgress] = useState<LessonProgress[]>([])
   const [selectedCategory, setSelectedCategory] = useState<string>(initialCategory)
-  const [search, setSearch] = useState('')
+  const [search, setSearch] = useState(queryParam)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -115,14 +116,18 @@ export default function CoursesPage() {
   return (
     <div className="space-y-8 pb-16">
       {/* CABEÇALHO */}
-      <div className="border-b pb-6 space-y-2">
-        <div className="flex items-center gap-2 text-primary font-bold text-xs uppercase tracking-wider">
+      <div className="relative overflow-hidden rounded-3xl bg-ink text-white p-7 sm:p-9 shadow-lg space-y-2">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-gold-500/20 blur-3xl"
+        />
+        <div className="relative flex items-center gap-2 text-gold-300 font-bold text-xs uppercase tracking-wider">
           <GraduationCap className="h-4 w-4" /> Catálogo de Cursos
         </div>
-        <h1 className="text-3xl font-black tracking-tight text-foreground">
+        <h1 className="relative text-3xl font-black tracking-tight">
           Cursos e Capacitações Vancin
         </h1>
-        <p className="text-sm text-muted-foreground max-w-2xl">
+        <p className="relative text-sm text-white/70 max-w-2xl leading-relaxed">
           Navegue pelas aulas gravadas no YouTube, consulte os módulos organizados e desenvolva as
           principais competências da sua empresa com especialistas da Vancin e convidados.
         </p>

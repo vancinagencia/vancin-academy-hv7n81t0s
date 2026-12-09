@@ -79,14 +79,16 @@ export default function TracksPage() {
   return (
     <div className="space-y-8 pb-16">
       {/* CABEÇALHO */}
-      <div className="border-b pb-6 space-y-2">
-        <div className="flex items-center gap-2 text-primary font-bold text-xs uppercase tracking-wider">
+      <div className="relative overflow-hidden rounded-3xl bg-ink text-white p-7 sm:p-9 shadow-lg space-y-2">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-gold-500/20 blur-3xl"
+        />
+        <div className="relative flex items-center gap-2 text-gold-300 font-bold text-xs uppercase tracking-wider">
           <Compass className="h-4 w-4" /> Jornadas Guiadas
         </div>
-        <h1 className="text-3xl font-black tracking-tight text-foreground">
-          Trilhas de Aprendizagem
-        </h1>
-        <p className="text-sm text-muted-foreground max-w-2xl">
+        <h1 className="relative text-3xl font-black tracking-tight">Trilhas de Aprendizagem</h1>
+        <p className="relative text-sm text-white/70 max-w-2xl leading-relaxed">
           Siga etapas estruturadas passo a passo para alcançar resultados concretos: onboarding de
           novos clientes, aceleração empresarial e formação continuada.
         </p>

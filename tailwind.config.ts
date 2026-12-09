@@ -27,10 +27,28 @@ export default {
     },
     extend: {
       fontFamily: {
-        sans: ['Inter var', 'SF Pro Display', 'system-ui', 'sans-serif'],
-        display: ['SF Pro Display', 'Inter var', 'system-ui', 'sans-serif'],
+        sans: ['Sora', 'Inter var', 'system-ui', 'sans-serif'],
+        display: ['Sora', 'Inter var', 'system-ui', 'sans-serif'],
       },
       colors: {
+        gold: {
+          50: '#fbf7ea',
+          100: '#f5ecd0',
+          200: '#ead79e',
+          300: '#ddbe69',
+          400: '#d2a93f',
+          500: '#c9a227',
+          600: '#a9851f',
+          700: '#87661c',
+          800: '#6b501d',
+          900: '#58411c',
+          950: '#33230d',
+        },
+        ink: {
+          DEFAULT: '#0a0a0c',
+          soft: '#131316',
+          line: '#232328',
+        },
         border: 'hsl(var(--border))',
         input: 'hsl(var(--input))',
         ring: 'hsl(var(--ring))',

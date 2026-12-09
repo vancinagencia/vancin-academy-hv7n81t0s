@@ -229,7 +229,10 @@ export default function LessonViewPage() {
           <div className="space-y-1">
             <div className="flex items-center gap-2">
               {course && (
-                <Badge variant="outline" className="text-[11px] bg-primary/10 text-primary">
+                <Badge
+                  variant="outline"
+                  className="text-[11px] bg-gold-500/10 text-gold-700 dark:text-gold-400 border-gold-500/30"
+                >
                   {course.category}
                 </Badge>
               )}
