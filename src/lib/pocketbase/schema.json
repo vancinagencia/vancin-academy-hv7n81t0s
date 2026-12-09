@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-09T04:04:46.218Z",
+  "generatedAt": "2026-12-09T04:16:30.768Z",
   "collections": [
     {
       "name": "users",
@@ -29,21 +29,30 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         },
         {
           "name": "role",
           "type": "select",
           "required": false,
           "system": false,
-          "selectValues": ["admin", "aluno", "funcionario"]
+          "selectValues": [
+            "admin",
+            "aluno",
+            "funcionario"
+          ]
         }
       ],
       "indexes": [
@@ -129,21 +138,30 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         },
         {
           "name": "audience",
           "type": "select",
           "required": false,
           "system": false,
-          "selectValues": ["todos", "clientes", "funcionarios"]
+          "selectValues": [
+            "todos",
+            "clientes",
+            "funcionarios"
+          ]
         }
       ],
       "indexes": [
@@ -192,17 +210,24 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
-      "indexes": ["CREATE INDEX idx_modules_course_order ON modules (course, order ASC)"]
+      "indexes": [
+        "CREATE INDEX idx_modules_course_order ON modules (course, order ASC)"
+      ]
     },
     {
       "name": "lessons",
@@ -264,14 +289,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
       "indexes": [
@@ -328,17 +358,24 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
-      "indexes": ["CREATE UNIQUE INDEX idx_progress_user_lesson ON lesson_progress (user, lesson)"]
+      "indexes": [
+        "CREATE UNIQUE INDEX idx_progress_user_lesson ON lesson_progress (user, lesson)"
+      ]
     },
     {
       "name": "comments",
@@ -376,17 +413,24 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
-      "indexes": ["CREATE INDEX idx_comments_lesson_created ON comments (lesson, created DESC)"]
+      "indexes": [
+        "CREATE INDEX idx_comments_lesson_created ON comments (lesson, created DESC)"
+      ]
     },
     {
       "name": "reviews",
@@ -430,17 +474,24 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
-      "indexes": ["CREATE UNIQUE INDEX idx_reviews_user_lesson ON reviews (user, lesson)"]
+      "indexes": [
+        "CREATE UNIQUE INDEX idx_reviews_user_lesson ON reviews (user, lesson)"
+      ]
     },
     {
       "name": "tracks",
@@ -500,17 +551,24 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
-      "indexes": ["CREATE UNIQUE INDEX idx_tracks_slug ON tracks (slug)"]
+      "indexes": [
+        "CREATE UNIQUE INDEX idx_tracks_slug ON tracks (slug)"
+      ]
     },
     {
       "name": "track_steps",
@@ -560,17 +618,24 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
-      "indexes": ["CREATE INDEX idx_track_steps_order ON track_steps (track, step_number ASC)"]
+      "indexes": [
+        "CREATE INDEX idx_track_steps_order ON track_steps (track, step_number ASC)"
+      ]
     }
   ]
 }
