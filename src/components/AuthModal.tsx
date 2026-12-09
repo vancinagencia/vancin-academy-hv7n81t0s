@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { Loader2, LogIn, UserPlus, KeyRound, Sparkles } from 'lucide-react'
+import { Loader2, LogIn, UserPlus, KeyRound } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   Dialog,
@@ -98,12 +98,6 @@ export function AuthModal({ open, onOpenChange, initialTab = 'login' }: AuthModa
     } else {
       toast.error(res.error || 'Erro ao solicitar redefinição.')
     }
-  }
-
-  // Preenchimento rápido para demonstração/avaliação
-  const fillDemo = (email: string) => {
-    loginForm.setValue('email', email)
-    loginForm.setValue('password', 'Skip@Pass')
   }
 
   return (
@@ -208,43 +202,6 @@ export function AuthModal({ open, onOpenChange, initialTab = 'login' }: AuthModa
                       'Entrar na Academy'
                     )}
                   </Button>
-
-                  {/* Atalhos para testar os perfis solicitados no briefing */}
-                  <div className="pt-3 border-t">
-                    <p className="text-xs text-muted-foreground mb-2 flex items-center gap-1 font-medium">
-                      <Sparkles className="h-3.5 w-3.5 text-primary" /> Contas de teste rápidas
-                      (senha Skip@Pass):
-                    </p>
-                    <div className="grid grid-cols-3 gap-1.5 text-xs">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className="text-[11px] h-7 px-2"
-                        onClick={() => fillDemo('aluno@cliente.com.br')}
-                      >
-                        Aluno
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className="text-[11px] h-7 px-2"
-                        onClick={() => fillDemo('funcionario@vancin.com.br')}
-                      >
-                        Funcionário
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className="text-[11px] h-7 px-2"
-                        onClick={() => fillDemo('lucasvancin@hotmail.com')}
-                      >
-                        Admin
-                      </Button>
-                    </div>
-                  </div>
                 </form>
               </Form>
             </TabsContent>

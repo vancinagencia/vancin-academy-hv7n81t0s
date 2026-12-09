@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-09T04:16:30.768Z",
+  "generatedAt": "2026-12-09T04:30:04.967Z",
   "collections": [
     {
       "name": "users",
@@ -55,11 +55,11 @@
       "name": "courses",
       "type": "base",
       "apiRules": {
-        "list": "",
-        "view": "",
-        "create": "@request.auth.id != '' && @request.auth.role = 'admin'",
-        "update": "@request.auth.id != '' && @request.auth.role = 'admin'",
-        "delete": "@request.auth.id != '' && @request.auth.role = 'admin'"
+        "list": "(audience != \"funcionarios\" && slug != \"trilha-interna-vancin\") || @request.auth.id != \"\" && @request.auth.role != \"aluno\"",
+        "view": "(audience != \"funcionarios\" && slug != \"trilha-interna-vancin\") || @request.auth.id != \"\" && @request.auth.role != \"aluno\"",
+        "create": "@request.auth.id != \"\" && @request.auth.role = \"admin\"",
+        "update": "@request.auth.id != \"\" && @request.auth.role = \"admin\"",
+        "delete": "@request.auth.id != \"\" && @request.auth.role = \"admin\""
       },
       "fields": [
         {
@@ -155,11 +155,11 @@
       "name": "modules",
       "type": "base",
       "apiRules": {
-        "list": "",
-        "view": "",
-        "create": "@request.auth.id != '' && @request.auth.role = 'admin'",
-        "update": "@request.auth.id != '' && @request.auth.role = 'admin'",
-        "delete": "@request.auth.id != '' && @request.auth.role = 'admin'"
+        "list": "course.audience != \"funcionarios\" || @request.auth.id != \"\" && @request.auth.role != \"aluno\"",
+        "view": "course.audience != \"funcionarios\" || @request.auth.id != \"\" && @request.auth.role != \"aluno\"",
+        "create": "@request.auth.id != \"\" && @request.auth.role = \"admin\"",
+        "update": "@request.auth.id != \"\" && @request.auth.role = \"admin\"",
+        "delete": "@request.auth.id != \"\" && @request.auth.role = \"admin\""
       },
       "fields": [
         {
@@ -208,11 +208,11 @@
       "name": "lessons",
       "type": "base",
       "apiRules": {
-        "list": "",
-        "view": "",
-        "create": "@request.auth.id != '' && @request.auth.role = 'admin'",
-        "update": "@request.auth.id != '' && @request.auth.role = 'admin'",
-        "delete": "@request.auth.id != '' && @request.auth.role = 'admin'"
+        "list": "course.audience != \"funcionarios\" || @request.auth.id != \"\" && @request.auth.role != \"aluno\"",
+        "view": "course.audience != \"funcionarios\" || @request.auth.id != \"\" && @request.auth.role != \"aluno\"",
+        "create": "@request.auth.id != \"\" && @request.auth.role = \"admin\"",
+        "update": "@request.auth.id != \"\" && @request.auth.role = \"admin\"",
+        "delete": "@request.auth.id != \"\" && @request.auth.role = \"admin\""
       },
       "fields": [
         {
@@ -446,11 +446,11 @@
       "name": "tracks",
       "type": "base",
       "apiRules": {
-        "list": "",
-        "view": "",
-        "create": "@request.auth.id != '' && @request.auth.role = 'admin'",
-        "update": "@request.auth.id != '' && @request.auth.role = 'admin'",
-        "delete": "@request.auth.id != '' && @request.auth.role = 'admin'"
+        "list": "(slug != \"trilha-interna-vancin\") || @request.auth.id != \"\" && @request.auth.role != \"aluno\"",
+        "view": "(slug != \"trilha-interna-vancin\") || @request.auth.id != \"\" && @request.auth.role != \"aluno\"",
+        "create": "@request.auth.id != \"\" && @request.auth.role = \"admin\"",
+        "update": "@request.auth.id != \"\" && @request.auth.role = \"admin\"",
+        "delete": "@request.auth.id != \"\" && @request.auth.role = \"admin\""
       },
       "fields": [
         {
@@ -516,11 +516,11 @@
       "name": "track_steps",
       "type": "base",
       "apiRules": {
-        "list": "",
-        "view": "",
-        "create": "@request.auth.id != '' && @request.auth.role = 'admin'",
-        "update": "@request.auth.id != '' && @request.auth.role = 'admin'",
-        "delete": "@request.auth.id != '' && @request.auth.role = 'admin'"
+        "list": "track.slug != \"trilha-interna-vancin\" || @request.auth.id != \"\" && @request.auth.role != \"aluno\"",
+        "view": "track.slug != \"trilha-interna-vancin\" || @request.auth.id != \"\" && @request.auth.role != \"aluno\"",
+        "create": "@request.auth.id != \"\" && @request.auth.role = \"admin\"",
+        "update": "@request.auth.id != \"\" && @request.auth.role = \"admin\"",
+        "delete": "@request.auth.id != \"\" && @request.auth.role = \"admin\""
       },
       "fields": [
         {
