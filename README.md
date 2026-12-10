@@ -1,131 +1,61 @@
-# Projeto Criado com o Skip
+# Vancin Academy
 
-Este projeto foi criado de ponta a ponta com o [Skip](https://goskip.dev).
+Plataforma de cursos, trilhas de aprendizagem e onboarding de clientes e funcionários do Ecossistema Vancin.
 
-## 🚀 Stack Tecnológica
+## Stack
 
-- **React 19** - Biblioteca JavaScript para construção de interfaces
-- **Vite** - Build tool extremamente rápida
-- **TypeScript** - Superset tipado do JavaScript
-- **Shadcn UI** - Componentes reutilizáveis e acessíveis
-- **Tailwind CSS** - Framework CSS utility-first
-- **React Router** - Roteamento para aplicações React
-- **React Hook Form** - Gerenciamento de formulários performático
-- **Zod** - Validação de schemas TypeScript-first
-- **Recharts** - Biblioteca de gráficos para React
+- **Front-end:** React 19, Vite, TypeScript, Tailwind CSS, shadcn/ui, React Router
+- **Backend:** [Supabase](https://supabase.com): Postgres com RLS, Auth e Edge Functions
 
-## 📋 Pré-requisitos
+## Rodando localmente
 
-- Node.js 18+
-- npm
-
-## 🔧 Instalação
+Pré-requisitos: Node.js 20+ e pnpm.
 
 ```bash
-npm install
+pnpm install
+cp .env.example .env   # preencha com a URL e a chave anon do projeto Supabase
+pnpm dev               # http://localhost:8080
 ```
 
-## 💻 Scripts Disponíveis
-
-### Desenvolvimento
-
-```bash
-# Iniciar servidor de desenvolvimento
-npm start
-# ou
-npm run dev
-```
-
-Abre a aplicação em modo de desenvolvimento em [http://localhost:5173](http://localhost:5173).
-
-### Build
-
-```bash
-# Build para produção
-npm run build
-
-# Build para desenvolvimento
-npm run build:dev
-```
-
-Gera os arquivos otimizados para produção na pasta `dist/`.
-
-### Preview
-
-```bash
-# Visualizar build de produção localmente
-npm run preview
-```
-
-Permite visualizar a build de produção localmente antes do deploy.
-
-### Linting e Formatação
-
-```bash
-# Executar linter
-npm run lint
-
-# Executar linter e corrigir problemas automaticamente
-npm run lint:fix
-
-# Formatar código com Oxfmt
-npm run format
-```
-
-## 📁 Estrutura do Projeto
+## Estrutura
 
 ```
-.
-├── src/              # Código fonte da aplicação
-├── public/           # Arquivos estáticos
-├── dist/             # Build de produção (gerado)
-├── node_modules/     # Dependências (gerado)
-└── package.json      # Configurações e dependências do projeto
+src/
+  pages/          telas (vitrine, cursos, aulas, trilhas, áreas do aluno/funcionário, admin)
+  components/     componentes da aplicação (+ ui/ do shadcn)
+  contexts/       AuthContext: sessão e papel do usuário
+  services/       academy.ts: todo o acesso ao banco passa por aqui
+  lib/supabase/   cliente Supabase
+supabase/
+  migrations/     esquema do banco e regras de acesso (RLS)
+  functions/      admin-users: admin cria/atualiza contas
+  seed.sql        conteúdo inicial (cursos, módulos, aulas, trilhas)
 ```
 
-## 🎨 Componentes UI
+## Papéis e acesso
 
-Este template inclui uma biblioteca completa de componentes Shadcn UI baseados em Radix UI:
+| Papel | O que pode |
+|---|---|
+| `admin` | tudo: cria/edita conteúdo e gerencia contas |
+| `funcionario` | lê todo o conteúdo, inclusive o interno |
+| `aluno` | lê só o conteúdo público |
+| visitante | lê só o conteúdo público |
 
-- Accordion
-- Alert Dialog
-- Avatar
-- Button
-- Checkbox
-- Dialog
-- Dropdown Menu
-- Form
-- Input
-- Label
-- Select
-- Switch
-- Tabs
-- Toast
-- Tooltip
-- E muito mais...
+Conteúdo interno = curso com `audience = 'funcionarios'` ou a trilha `trilha-interna-vancin`.
+As regras ficam no banco (RLS), não só na interface. Toda conta nova nasce como `aluno`;
+só um admin muda o papel.
 
-## 📝 Ferramentas de Qualidade de Código
+## Scripts
 
-- **TypeScript**: Tipagem estática
-- **Oxlint**: Linter extremamente rápido
-- **Oxfmt**: Formatação automática de código
+| Comando | O que faz |
+|---|---|
+| `pnpm dev` | servidor de desenvolvimento |
+| `pnpm build` | build de produção em `dist/` |
+| `pnpm preview` | serve o build localmente |
+| `pnpm lint` | oxlint |
+| `pnpm format` | oxfmt |
 
-## 🔄 Workflow de Desenvolvimento
+## Histórico
 
-1. Instale as dependências: `npm install`
-2. Inicie o servidor de desenvolvimento: `npm start`
-3. Faça suas alterações
-4. Verifique o código: `npm run lint`
-5. Formate o código: `npm run format`
-6. Crie a build: `npm run build`
-7. Visualize a build: `npm run preview`
-
-## 📦 Build e Deploy
-
-Para criar uma build otimizada para produção:
-
-```bash
-npm run build
-```
-
-Os arquivos otimizados serão gerados na pasta `dist/` e estarão prontos para deploy.
+O projeto começou no Skip, com backend PocketBase. Em dezembro de 2026 foi migrado para
+Supabase e ficou independente; o código antigo do PocketBase está no histórico do Git.

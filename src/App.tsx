@@ -17,6 +17,7 @@ import TrackDetailPage from '@/pages/TrackDetail'
 import StudentDashboardPage from '@/pages/StudentDashboard'
 import EmployeeAreaPage from '@/pages/EmployeeArea'
 import AdminDashboardPage from '@/pages/AdminDashboard'
+import ResetPasswordPage from '@/pages/ResetPassword'
 import NotFound from '@/pages/NotFound'
 
 const App = () => (
@@ -37,6 +38,7 @@ const App = () => (
               <Route path="/aluno" element={<StudentDashboardPage />} />
               <Route path="/funcionario" element={<EmployeeAreaPage />} />
               <Route path="/admin" element={<AdminDashboardPage />} />
+              <Route path="/redefinir-senha" element={<ResetPasswordPage />} />
             </Route>
             <Route path="*" element={<NotFound />} />
           </Routes>

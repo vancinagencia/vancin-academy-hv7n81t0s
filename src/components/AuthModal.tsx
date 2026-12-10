@@ -81,7 +81,11 @@ export function AuthModal({ open, onOpenChange, initialTab = 'login' }: AuthModa
   const onRegister = async (data: z.infer<typeof registerSchema>) => {
     const res = await register(data.name, data.email, data.password)
     if (res.success) {
-      toast.success('Conta de aluno criada com sucesso!')
+      if (res.needsConfirmation) {
+        toast.success('Conta criada! Confirme pelo link que enviamos para o seu e-mail.')
+      } else {
+        toast.success('Conta de aluno criada com sucesso!')
+      }
       onOpenChange(false)
       registerForm.reset()
     } else {
