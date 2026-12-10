@@ -3,5 +3,5 @@ import { createRoot } from 'react-dom/client'
 import App from './App.tsx'
 import './main.css'
 
-// @skip-protected: Do not remove. Required for React rendering.
+// Render the root React component
 createRoot(document.getElementById('root')!).render(<App />)
