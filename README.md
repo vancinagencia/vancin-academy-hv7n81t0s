@@ -14,7 +14,7 @@ Pré-requisitos: Node.js 20+ e pnpm.
 ```bash
 pnpm install
 cp .env.example .env   # preencha com a URL e a chave anon do projeto Supabase
-pnpm dev               # http://localhost:8080
+pnpm dev               # http://localhost:8090
 ```
 
 ## Estrutura

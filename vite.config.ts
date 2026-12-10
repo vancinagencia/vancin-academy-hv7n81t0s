@@ -7,7 +7,8 @@ import path from 'path'
 export default defineConfig(({ mode }) => ({
   server: {
     host: '::',
-    port: 8080,
+    port: 8090,
+    strictPort: true,
   },
   build: {
     outDir: mode === 'development' ? 'dev-dist' : 'dist',

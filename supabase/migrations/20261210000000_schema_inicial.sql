@@ -325,13 +325,13 @@ declare t text;
 begin
   foreach t in array array['courses', 'modules', 'lessons', 'tracks', 'track_steps'] loop
     execute format(
-      'create policy %L on public.%I for insert to authenticated with check ((select private.is_admin()))',
+      'create policy %I on public.%I for insert to authenticated with check ((select private.is_admin()))',
       t || ': admin cria', t);
     execute format(
-      'create policy %L on public.%I for update to authenticated using ((select private.is_admin())) with check ((select private.is_admin()))',
+      'create policy %I on public.%I for update to authenticated using ((select private.is_admin())) with check ((select private.is_admin()))',
       t || ': admin edita', t);
     execute format(
-      'create policy %L on public.%I for delete to authenticated using ((select private.is_admin()))',
+      'create policy %I on public.%I for delete to authenticated using ((select private.is_admin()))',
       t || ': admin exclui', t);
   end loop;
 end;
