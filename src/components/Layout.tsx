@@ -11,6 +11,7 @@ import {
   Menu,
   Search,
   Crown,
+  Award,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -24,6 +25,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { AuthModal } from '@/components/AuthModal'
+import { BrandLogo } from '@/components/brand/BrandMark'
 import { useAuth } from '@/contexts/AuthContext'
 
 export default function Layout() {
@@ -70,6 +72,7 @@ export default function Layout() {
     { to: '/', label: 'Início', icon: Home, end: true },
     { to: '/trilhas', label: 'Trilhas', icon: Compass, end: false },
     { to: '/cursos', label: 'Cursos', icon: GraduationCap, end: false },
+    ...(user ? [{ to: '/certificados', label: 'Certificados', icon: Award, end: false }] : []),
   ]
 
   const renderNavLink = (
@@ -119,13 +122,7 @@ export default function Layout() {
             to="/"
             className="flex items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-400"
           >
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-gold-300 to-gold-600 text-ink font-black text-lg shadow-[0_4px_14px_-4px_rgba(201,162,39,0.7)]">
-              V
-            </span>
-            <span className="flex flex-col leading-none">
-              <span className="text-lg font-extrabold tracking-tight text-white">Vancin</span>
-              <span className="text-sm font-bold tracking-[0.2em] text-gold-400">Academy</span>
-            </span>
+            <BrandLogo />
           </Link>
         </div>
 
@@ -217,15 +214,7 @@ export default function Layout() {
               >
                 <SheetHeader className="text-left px-6 pt-7 pb-4 border-b border-sidebar-border">
                   <SheetTitle className="flex items-center gap-3 text-white">
-                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-gold-300 to-gold-600 text-ink font-black">
-                      V
-                    </span>
-                    <span className="flex flex-col leading-none">
-                      <span className="text-base font-extrabold">Vancin</span>
-                      <span className="text-xs font-bold tracking-[0.2em] text-gold-400">
-                        ACADEMY
-                      </span>
-                    </span>
+                    <BrandLogo compact />
                   </SheetTitle>
                 </SheetHeader>
                 <nav aria-label="Navegação Mobile" className="flex flex-col gap-1.5 p-3.5">

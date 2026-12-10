@@ -62,6 +62,8 @@ export default function LessonViewPage() {
       setComments(comms)
 
       if (user) {
+        // Abrir uma aula conta como dia de estudo (sequência de estudos)
+        academyService.registerStudyDay().catch(() => {})
         const [uRev, progList] = await Promise.all([
           academyService.getUserLessonReview(user.id, lessonId),
           academyService.getUserProgress(user.id),
@@ -96,7 +98,22 @@ export default function LessonViewPage() {
       await academyService.toggleLessonProgress(user.id, lesson.id, lesson.course, nextState)
       setIsCompleted(nextState)
       if (nextState) {
-        toast.success('Aula concluída! Seu progresso foi atualizado.')
+        academyService.registerStudyDay().catch(() => {})
+        // O banco emite o certificado quando a última aula do curso é concluída
+        const certs = await academyService.getMyCertificates(user.id)
+        const cert = certs.find((c) => c.course === lesson.course)
+        const isNew = cert && Date.now() - new Date(cert.issued_at).getTime() < 60_000
+        if (isNew) {
+          toast.success('Parabéns! Você concluiu o curso e ganhou um certificado.', {
+            action: {
+              label: 'Ver certificado',
+              onClick: () => window.open(`/certificados/${cert.code}`, '_blank'),
+            },
+            duration: 10000,
+          })
+        } else {
+          toast.success('Aula concluída! Seu progresso foi atualizado.')
+        }
       } else {
         toast.info('Aula desmarcada como concluída.')
       }

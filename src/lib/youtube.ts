@@ -1,4 +1,10 @@
-export function getYouTubeEmbedUrl(url: string): string | null {
+/** ID de 11 caracteres do vídeo, ou null se o link não for do YouTube. */
+export function getYouTubeId(url?: string | null): string | null {
+  const embed = getYouTubeEmbedUrl(url)
+  return embed ? embed.split('/embed/')[1] ?? null : null
+}
+
+export function getYouTubeEmbedUrl(url?: string | null): string | null {
   if (!url) return null
   try {
     const trimmed = url.trim()

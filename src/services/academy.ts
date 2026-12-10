@@ -9,6 +9,8 @@ import type {
   Track,
   TrackStep,
   User,
+  Certificate,
+  CertificateView,
 } from '@/types/academy'
 
 // O Supabase devolve erros como objetos simples; as páginas esperam Error com mensagem.
@@ -69,7 +71,8 @@ function clean<T extends object>(data: T): Record<string, unknown> {
   for (const [k, v] of Object.entries(data)) {
     if (['id', 'created', 'updated', 'expand', 'modules', 'lessons'].includes(k)) continue
     if (v === undefined) continue
-    out[k] = v
+    // Link de vídeo vazio = aula ainda sem vídeo
+    out[k] = k === 'youtube_url' && typeof v === 'string' && !v.trim() ? null : v
   }
   return out
 }
@@ -345,6 +348,38 @@ export const academyService = {
     ) as WithUserId<Review>
     const [review] = await expandAuthors([withUser<Review>(row)])
     return review
+  },
+
+  // --- CERTIFICADOS ---
+  // Emitidos automaticamente pelo banco quando todas as aulas do curso são concluídas.
+  async getMyCertificates(userId: string): Promise<Certificate[]> {
+    const { data, error } = await supabase
+      .from('certificates')
+      .select('*, expand_course:courses(*)')
+      .eq('user_id', userId)
+      .order('issued_at', { ascending: false })
+    if (error || !data) return []
+    type Row = WithUserId<Certificate> & { expand_course?: Course | null }
+    return (data as Row[]).map(({ expand_course, ...rest }) => ({
+      ...withUser<Certificate>(rest),
+      expand: { course: expand_course ?? undefined },
+    }))
+  },
+
+  async getCertificateByCode(code: string): Promise<CertificateView | null> {
+    const { data, error } = await supabase.rpc('get_certificate', { cert_code: code })
+    if (error || !data || (data as CertificateView[]).length === 0) return null
+    return (data as CertificateView[])[0]
+  },
+
+  // --- SEQUÊNCIA DE ESTUDOS ---
+  async registerStudyDay(): Promise<void> {
+    await supabase.rpc('register_study_day')
+  },
+
+  async getStudyStreak(): Promise<number> {
+    const { data, error } = await supabase.rpc('get_study_streak')
+    return error ? 0 : Number(data) || 0
   },
 
   // --- GESTÃO DE USUÁRIOS (ADMIN) ---

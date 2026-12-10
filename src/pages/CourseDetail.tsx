@@ -11,6 +11,7 @@ import {
   Sparkles,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { BrandCover } from '@/components/brand/BrandCover'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { academyService } from '@/services/academy'
@@ -152,7 +153,7 @@ export default function CourseDetailPage() {
             </div>
             <div className="flex items-center gap-1.5">
               <Clock className="h-4 w-4 text-foreground/70" />
-              <span>{totalLessons} Aulas em Vídeo</span>
+              <span>{totalLessons} Aulas</span>
             </div>
           </div>
         </div>
@@ -160,12 +161,12 @@ export default function CourseDetailPage() {
         {/* CARD LATERAL / CTA */}
         <div className="bg-muted/40 rounded-2xl p-5 border space-y-4">
           <div className="relative aspect-video rounded-xl overflow-hidden bg-muted">
-            <img
-              src={course.cover_image || 'https://img.usecurling.com/p/800/450?q=education'}
+            <BrandCover
+              kind={course.audience === 'funcionarios' ? 'Interno' : course.category}
+              image={course.cover_image}
               alt={`Capa de ${course.title}`}
-              width={800}
-              height={450}
-              className="h-full w-full object-cover"
+              label={course.category}
+              iconClassName="h-9 w-9"
             />
           </div>
 

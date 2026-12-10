@@ -53,7 +53,8 @@ export interface Lesson {
   module: string
   title: string
   description?: string
-  youtube_url: string
+  /** Vazio enquanto o vídeo não foi gravado (a aula mostra "vídeo em breve"). */
+  youtube_url?: string | null
   duration_minutes?: number
   order?: number
   created: string
@@ -133,4 +134,27 @@ export interface TrackStep {
     course?: Course
     track?: Track
   }
+}
+
+export interface Certificate {
+  id: string
+  user: string
+  course: string
+  code: string
+  issued_at: string
+  expand?: {
+    course?: Course
+  }
+}
+
+/** Dados públicos de um certificado, para a página de conferência. */
+export interface CertificateView {
+  code: string
+  issued_at: string
+  student_name: string
+  course_title: string
+  course_slug: string
+  instructor: string
+  instructor_role: string | null
+  total_minutes: number
 }

@@ -2,9 +2,10 @@ import { useState, useEffect, useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   ArrowRight,
+  Award,
   BookOpen,
-  CheckCircle2,
   Clock,
+  Flame,
   Compass,
   GraduationCap,
   PlayCircle,
@@ -18,7 +19,9 @@ import { Progress } from '@/components/ui/progress'
 import { CourseCard } from '@/components/CourseCard'
 import { academyService } from '@/services/academy'
 import { useAuth } from '@/contexts/AuthContext'
-import { getYouTubeEmbedUrl } from '@/lib/youtube'
+import { getYouTubeId } from '@/lib/youtube'
+import { BrandCover } from '@/components/brand/BrandCover'
+import { BrandMark } from '@/components/brand/BrandMark'
 import type { Course, Lesson, LessonProgress, Track } from '@/types/academy'
 
 const heroSlides = [
@@ -65,6 +68,8 @@ export default function IndexPage() {
   const [trackMinutes, setTrackMinutes] = useState<Record<string, number>>({})
   const [loading, setLoading] = useState(true)
   const [slide, setSlide] = useState(0)
+  const [certificateCount, setCertificateCount] = useState(0)
+  const [streak, setStreak] = useState(0)
 
   useEffect(() => {
     document.title = 'Vancin Academy | Capacitação Empresarial'
@@ -113,9 +118,18 @@ export default function IndexPage() {
         setTrackMinutes(minutes)
 
         if (user) {
-          setProgress(await academyService.getUserProgress(user.id))
+          const [prog, certs, days] = await Promise.all([
+            academyService.getUserProgress(user.id),
+            academyService.getMyCertificates(user.id),
+            academyService.getStudyStreak(),
+          ])
+          setProgress(prog)
+          setCertificateCount(certs.length)
+          setStreak(days)
         } else {
           setProgress([])
+          setCertificateCount(0)
+          setStreak(0)
         }
       } catch (err) {
         console.error('Erro ao carregar dados da home:', err)
@@ -301,24 +315,22 @@ export default function IndexPage() {
             </p>
           </div>
 
-          {/* Cursos concluídos */}
+          {/* Certificados */}
           <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground mb-1">
-              <CheckCircle2 className="h-3.5 w-3.5 text-gold-600 dark:text-gold-400" /> Cursos
-              concluídos
+              <Award className="h-3.5 w-3.5 text-gold-600" /> Certificados
             </div>
-            <p className="text-xl font-black text-foreground leading-tight">
-              {
-                courses.filter((c) => {
-                  const ls = allLessons.filter((l) => l.course === c.id)
-                  return (
-                    ls.length > 0 &&
-                    ls.every((l) => progress.some((p) => p.lesson === l.id && p.completed))
-                  )
-                }).length
-              }
-            </p>
-            <p className="text-[11px] text-muted-foreground">mantenha o ritmo 👏</p>
+            <p className="text-xl font-black text-foreground leading-tight">{certificateCount}</p>
+            {user ? (
+              <Link
+                to="/certificados"
+                className="text-[11px] font-semibold text-gold-700 hover:underline"
+              >
+                {certificateCount > 0 ? 'Ver meus certificados' : 'Conclua um curso para ganhar'}
+              </Link>
+            ) : (
+              <p className="text-[11px] text-muted-foreground">ao concluir cada curso</p>
+            )}
             {user ? null : (
               <Button
                 asChild
@@ -345,28 +357,31 @@ export default function IndexPage() {
       {/* HERO ESCURO + PROGRESSO GERAL */}
       <section className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
         {/* Banner carrossel */}
-        <div className="relative overflow-hidden rounded-3xl bg-ink text-white shadow-lg min-h-[260px]">
+        <div className="relative overflow-hidden rounded-3xl bg-ink text-white shadow-lg min-h-[300px]">
           {slides.map((s, i) => (
             <div
               key={s.title}
               aria-hidden={i !== safeSlide}
-              className={`absolute inset-0 flex flex-col justify-center gap-3 p-7 sm:p-9 bg-gradient-to-br from-[#111114] via-[#0a0a0c] to-[#1d1a12] motion-safe:transition-opacity motion-safe:duration-700 ${
+              className={`absolute inset-0 flex flex-col justify-center gap-3 p-7 pb-14 sm:p-9 sm:pb-14 [&>*]:shrink-0 bg-[radial-gradient(90%_120%_at_85%_30%,#3a2c0c_0%,#161310_40%,#0a0a0c_75%)] motion-safe:transition-opacity motion-safe:duration-700 ${
                 i === safeSlide ? 'opacity-100' : 'opacity-0 pointer-events-none'
               }`}
             >
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-gold-500/30 bg-gold-500/10 px-3 py-1 text-[11px] font-bold text-gold-300 w-fit">
+              <BrandMark className="pointer-events-none absolute right-[6%] top-1/2 -translate-y-1/2 h-[70%] w-auto opacity-90 drop-shadow-[0_0_40px_rgba(210,169,63,0.45)] hidden sm:block" />
+              <span className="relative inline-flex items-center gap-1.5 rounded-full border border-gold-500/30 bg-gold-500/10 px-3 py-1 text-[11px] font-bold text-gold-300 w-fit">
                 <Sparkles className="h-3.5 w-3.5" /> Vancin Academy
               </span>
-              <h2 className="text-2xl sm:text-3xl font-black tracking-tight max-w-md leading-tight">
+              <h2 className="relative text-2xl sm:text-3xl font-black tracking-tight max-w-md leading-tight">
                 {s.title}
               </h2>
-              <p className="text-sm text-white/70 max-w-md leading-relaxed">{s.description}</p>
+              <p className="relative text-sm text-white/70 max-w-md leading-relaxed">
+                {s.description}
+              </p>
               <Button
                 asChild
                 size="lg"
-                className="w-fit rounded-full bg-gradient-to-r from-gold-400 to-gold-500 text-ink font-bold hover:from-gold-300 hover:to-gold-400 border-none mt-1"
+                className="relative w-fit rounded-full bg-gradient-to-r from-gold-400 to-gold-500 text-ink font-bold hover:from-gold-300 hover:to-gold-400 border-none mt-1"
               >
-                <Link to={s.to}>
+                <Link to={s.to} tabIndex={i === safeSlide ? undefined : -1}>
                   {s.cta} <ArrowRight className="ml-1 h-4 w-4" />
                 </Link>
               </Button>
@@ -430,6 +445,24 @@ export default function IndexPage() {
             <span className="text-xs text-muted-foreground pb-1">da jornada concluída</span>
           </div>
           <Progress value={overallPercent} className="h-2.5 rounded-full" />
+          {user && (
+            <div className="rounded-xl border border-gold-500/25 bg-gold-50 p-3.5 flex items-center gap-3">
+              <Flame
+                className={`h-6 w-6 shrink-0 ${streak > 0 ? 'text-orange-500' : 'text-muted-foreground/50'}`}
+                aria-hidden="true"
+              />
+              <div className="text-xs leading-snug">
+                <span className="block font-semibold text-muted-foreground">
+                  Sequência de estudos
+                </span>
+                <span className="text-sm font-extrabold text-gold-700">
+                  {streak === 0
+                    ? 'Estude hoje para começar'
+                    : `${streak} ${streak === 1 ? 'dia' : 'dias consecutivos'}`}
+                </span>
+              </div>
+            </div>
+          )}
           <div className="mt-auto rounded-xl border border-gold-500/25 bg-gold-500/5 p-3.5 flex items-center gap-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-gold-300 to-gold-600 text-ink">
               <TrendingUp className="h-4 w-4" />
@@ -494,9 +527,9 @@ export default function IndexPage() {
           <div className="rounded-2xl border border-border bg-card shadow-sm p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center gap-5">
             {/* THUMBNAIL DO YOUTUBE */}
             <div className="relative w-full sm:w-56 shrink-0 overflow-hidden rounded-xl aspect-video bg-ink">
-              {getYouTubeEmbedUrl(continueLesson.lesson.youtube_url) ? (
+              {getYouTubeId(continueLesson.lesson.youtube_url) ? (
                 <img
-                  src={`https://i.ytimg.com/vi/${continueLesson.lesson.youtube_url.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([a-zA-Z0-9_-]{11})/)?.[1] || ''}/hqdefault.jpg`}
+                  src={`https://i.ytimg.com/vi/${getYouTubeId(continueLesson.lesson.youtube_url)}/hqdefault.jpg`}
                   alt={`Thumbnail da aula ${continueLesson.lesson.title}`}
                   width={224}
                   height={126}
@@ -504,9 +537,7 @@ export default function IndexPage() {
                   loading="lazy"
                 />
               ) : (
-                <div className="h-full w-full flex items-center justify-center">
-                  <PlayCircle className="h-8 w-8 text-gold-400" />
-                </div>
+                <BrandCover kind="Aula" hideIcon />
               )}
               <span className="absolute inset-0 flex items-center justify-center">
                 <span className="flex h-10 w-10 items-center justify-center rounded-full bg-ink/80 text-gold-400">
@@ -587,25 +618,15 @@ export default function IndexPage() {
                 to={`/trilhas/${t.slug}`}
                 className="group rounded-2xl border border-border bg-card shadow-sm p-3.5 flex gap-4 items-center hover:border-gold-400/60 hover:shadow-md motion-safe:transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-400"
               >
-                <div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-gradient-to-br from-ink to-ink-soft flex items-center justify-center">
-                  {t.expand?.['track_steps(track)']?.some((s) => s.expand?.course?.cover_image) ? (
-                    <img
-                      src={
-                        t.expand?.['track_steps(track)']?.find((s) => s.expand?.course?.cover_image)
-                          ?.expand?.course?.cover_image
-                      }
-                      alt=""
-                      width={80}
-                      height={80}
-                      className="h-full w-full object-cover"
-                      loading="lazy"
-                    />
-                  ) : (
-                    <Compass className="h-7 w-7 text-gold-400" />
-                  )}
+                <div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl">
+                  <BrandCover
+                    kind={t.slug === 'trilha-interna-vancin' ? 'Interno' : 'Trilha'}
+                    className="[&>div:last-child]:left-1/2 [&>div:last-child]:-translate-x-1/2"
+                    iconClassName="h-6 w-6"
+                  />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <h3 className="text-sm font-extrabold text-foreground truncate group-hover:text-gold-700 dark:group-hover:text-gold-400">
+                  <h3 className="text-sm font-extrabold text-foreground line-clamp-2 leading-snug group-hover:text-gold-700">
                     {t.title}
                   </h3>
                   <p className="text-[11px] text-muted-foreground line-clamp-2 leading-snug mt-0.5">

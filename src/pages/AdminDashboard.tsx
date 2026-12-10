@@ -247,8 +247,7 @@ export default function AdminDashboardPage() {
     if (
       !editingLesson?.course ||
       !editingLesson?.module ||
-      !editingLesson?.title ||
-      !editingLesson?.youtube_url
+      !editingLesson?.title
     ) {
       toast.error('Preencha os campos obrigatórios da aula.')
       return
@@ -756,7 +755,12 @@ export default function AdminDashboardPage() {
                       </span>
                     </div>
                     <div className="text-[11px] text-muted-foreground truncate max-w-lg">
-                      Link YouTube: <code className="bg-muted px-1 rounded">{l.youtube_url}</code>
+                      Link YouTube:{' '}
+                      {l.youtube_url ? (
+                        <code className="bg-muted px-1 rounded">{l.youtube_url}</code>
+                      ) : (
+                        <em>vídeo em breve</em>
+                      )}
                     </div>
                   </div>
 
@@ -1390,7 +1394,10 @@ export default function AdminDashboardPage() {
             </div>
             <div>
               <label htmlFor="lesson-youtube-url" className="font-semibold block mb-1">
-                Link do Vídeo no YouTube *
+                Link do Vídeo no YouTube{' '}
+                <span className="font-normal text-muted-foreground">
+                  (opcional: sem link, a aula mostra "vídeo em breve")
+                </span>
               </label>
               <Input
                 id="lesson-youtube-url"
@@ -1399,7 +1406,6 @@ export default function AdminDashboardPage() {
                 onChange={(e) =>
                   setEditingLesson({ ...editingLesson, youtube_url: e.target.value })
                 }
-                required
               />
             </div>
             <div>

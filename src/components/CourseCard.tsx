@@ -9,6 +9,7 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
+import { BrandCover } from '@/components/brand/BrandCover'
 import type { Course } from '@/types/academy'
 
 interface CourseCardProps {
@@ -17,43 +18,30 @@ interface CourseCardProps {
   isCompleted?: boolean
 }
 
-const categoryColors: Record<string, string> = {
-  Onboarding: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
-  Empreendedorismo: 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20',
-  Finanças: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20',
-  'Recursos Humanos': 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20',
-  'Marketing e Vendas': 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20',
-  Gestão: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20',
-}
-
 export function CourseCard({ course, progressPercent, isCompleted }: CourseCardProps) {
   const isInternal = course.audience === 'funcionarios'
 
   return (
     <Card className="flex flex-col h-full overflow-hidden hover:shadow-md transition-all duration-200 group border-border/80">
       <div className="relative aspect-video w-full overflow-hidden bg-muted">
-        <img
-          src={course.cover_image || 'https://img.usecurling.com/p/800/450?q=education'}
+        <BrandCover
+          kind={isInternal ? 'Interno' : course.category}
+          image={course.cover_image}
           alt={`Capa do curso ${course.title}`}
-          width={800}
-          height={450}
-          loading="lazy"
-          decoding="async"
-          className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
+          className="group-hover:scale-105 transition-transform duration-300"
+          iconClassName="h-8 w-8"
         />
 
         <div className="absolute top-2 left-2 flex flex-wrap gap-1.5 z-10">
           <Badge
             variant="outline"
-            className={`font-semibold backdrop-blur-md bg-background/90 ${
-              categoryColors[course.category] || 'bg-primary/10 text-primary'
-            }`}
+            className="font-semibold backdrop-blur-md bg-black/55 text-gold-200 border-gold-400/30"
           >
             {course.category}
           </Badge>
 
-          {course.is_onboarding && (
-            <Badge className="bg-amber-500 hover:bg-amber-600 text-amber-950 font-bold border-none">
+          {course.is_onboarding && course.category !== 'Onboarding' && (
+            <Badge className="bg-gold-400 hover:bg-gold-400 text-ink font-bold border-none">
               Onboarding
             </Badge>
           )}
@@ -117,7 +105,7 @@ export function CourseCard({ course, progressPercent, isCompleted }: CourseCardP
 
       <CardFooter className="p-4 pt-2 border-t bg-muted/20 flex items-center justify-between text-xs">
         <span className="flex items-center gap-1 text-muted-foreground">
-          <Clock className="h-3.5 w-3.5" /> Aulas em Vídeo
+          <Clock className="h-3.5 w-3.5" /> Aulas
         </span>
         <Link
           to={`/cursos/${course.slug}`}

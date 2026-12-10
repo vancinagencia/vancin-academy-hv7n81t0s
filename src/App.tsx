@@ -18,10 +18,12 @@ import StudentDashboardPage from '@/pages/StudentDashboard'
 import EmployeeAreaPage from '@/pages/EmployeeArea'
 import AdminDashboardPage from '@/pages/AdminDashboard'
 import ResetPasswordPage from '@/pages/ResetPassword'
+import CertificatesPage from '@/pages/Certificates'
+import CertificateViewPage from '@/pages/CertificateView'
 import NotFound from '@/pages/NotFound'
 
 const App = () => (
-  <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+  <ThemeProvider attribute="class" forcedTheme="light" disableTransitionOnChange>
     <AuthProvider>
       <TooltipProvider>
         <Toaster />
@@ -39,7 +41,9 @@ const App = () => (
               <Route path="/funcionario" element={<EmployeeAreaPage />} />
               <Route path="/admin" element={<AdminDashboardPage />} />
               <Route path="/redefinir-senha" element={<ResetPasswordPage />} />
+              <Route path="/certificados" element={<CertificatesPage />} />
             </Route>
+            <Route path="/certificados/:code" element={<CertificateViewPage />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>

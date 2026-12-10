@@ -319,3 +319,17 @@
     animation: spotlight 2s ease forwards;
   }
 }
+
+/* Certificado: A4 deitado, sem margens, mantendo o fundo escuro na impressão */
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 0;
+  }
+  .certificate {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    height: 100vh;
+    aspect-ratio: auto;
+  }
+}
